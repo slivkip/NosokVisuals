@@ -25,6 +25,18 @@ public class Hud {
         }
         if (cfg.coords) text(c, "XYZ: " + mc.player.getBlockX() + " " + mc.player.getBlockY() + " "
                 + mc.player.getBlockZ() + " (" + mc.player.getHorizontalFacing().asString() + ")");
+        if (cfg.speed) {
+            double dx = mc.player.getX() - mc.player.prevX, dz = mc.player.getZ() - mc.player.prevZ;
+            text(c, String.format("Скорость: %.1f бл/с", Math.sqrt(dx * dx + dz * dz) * 20));
+        }
+        if (cfg.potions) {
+            for (var fx : mc.player.getStatusEffects()) {
+                if (fx.isInfinite()) continue;
+                int sec = fx.getDuration() / 20;
+                text(c, fx.getEffectType().value().getName().getString() + " " + (fx.getAmplifier() + 1)
+                        + " - " + sec / 60 + ":" + String.format("%02d", sec % 60));
+            }
+        }
         if (cfg.clock) text(c, LocalTime.now().toString().substring(0, 5));
 
         long now = System.currentTimeMillis();
@@ -43,6 +55,30 @@ public class Hud {
             key(c, "S", 28, y + 22, 20, o.backKey.isPressed());
             key(c, "D", 50, y + 22, 20, o.rightKey.isPressed());
             key(c, "SPACE", 6, y + 44, 64, o.jumpKey.isPressed());
+        }
+        int cx = c.getScaledWindowWidth() / 2, cy = c.getScaledWindowHeight() / 2;
+        if (cfg.crosshair) {
+            int col = Draw.accent(0xFF);
+            c.fill(cx - 8, cy, cx - 3, cy + 1, col);
+            c.fill(cx + 4, cy, cx + 9, cy + 1, col);
+            c.fill(cx, cy - 8, cx + 1, cy - 3, col);
+            c.fill(cx, cy + 4, cx + 1, cy + 9, col);
+        }
+        if (cfg.target && mc.targetedEntity instanceof net.minecraft.entity.LivingEntity e) {
+            Draw.round(c, cx + 14, cy + 8, 120, 30, 6, 0xDD160A28);
+            c.drawText(mc.textRenderer, mc.textRenderer.trimToWidth(e.getName().getString(), 108), cx + 20, cy + 13, 0xFFFFFFFF, false);
+            c.fill(cx + 20, cy + 27, cx + 128, cy + 31, 0xFF3A2A50);
+            int hp = (int) (108 * Math.min(1, e.getHealth() / e.getMaxHealth()));
+            c.fill(cx + 20, cy + 27, cx + 20 + hp, cy + 31, Draw.accent(0xFF));
+        }
+        if (cfg.armorWarn) {
+            for (EquipmentSlot s : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+                ItemStack item = mc.player.getEquippedStack(s);
+                if (item.isDamageable() && item.getMaxDamage() - item.getDamage() < item.getMaxDamage() / 10) {
+                    c.drawCenteredTextWithShadow(mc.textRenderer, "Броня почти сломана!", cx, cy - 40, 0xFFFF5555);
+                    break;
+                }
+            }
         }
         if (cfg.armor) {
             int y = c.getScaledWindowHeight() - 90;
