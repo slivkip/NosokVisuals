@@ -62,8 +62,8 @@ public class MenuScreen extends Screen {
         }
         c.fill(100, 8, 101, H - 8, 0x33FFFFFF);
 
-        String name = client.getSession().getUsername();
-        if (client.player != null) PlayerSkinDrawer.draw(c, client.player.getSkinTextures(), 8, H - 26, 18);
+        String name = cfg.streamer ? "Игрок" : client.getSession().getUsername();
+        if (client.player != null && !cfg.streamer) PlayerSkinDrawer.draw(c, client.player.getSkinTextures(), 8, H - 26, 18);
         label(c, textRenderer.trimToWidth(name, 66), 30, H - 21, 0xFFFFFFFF);
 
         label(c, TABS[tab], 110, 12, 0xFFFFFFFF);
@@ -86,12 +86,16 @@ public class MenuScreen extends Screen {
                 card(c, "Прицел", "Цветные линии", () -> cfg.crosshair, () -> cfg.crosshair ^= true);
                 card(c, "Fullbright", "Светло в темноте", () -> cfg.fullbright, () -> cfg.fullbright ^= true);
                 card(c, "Анимации", "Плавное меню", () -> cfg.animations, () -> cfg.animations ^= true);
+                card(c, "Надпись", "NosokVisuals", () -> cfg.mark, () -> cfg.mark ^= true);
+                card(c, "Inventory HUD", "Инвентарь", () -> cfg.inventory, () -> cfg.inventory ^= true);
+                card(c, "Streamer", "Скрыть ник и XYZ", () -> cfg.streamer, () -> cfg.streamer ^= true);
                 card(c, "Свечение", "Рамка меню", () -> cfg.glow, () -> cfg.glow ^= true);
             }
             case 2 -> {
                 card(c, "Zoom", "Держи C", () -> cfg.zoom, () -> cfg.zoom ^= true);
                 card(c, "Auto Sprint", "Бег без Ctrl", () -> cfg.sprint, () -> cfg.sprint ^= true);
                 card(c, "Armor Alert", "Броня ломается", () -> cfg.armorWarn, () -> cfg.armorWarn ^= true);
+                card(c, "Метки", "B - да, N - нет", () -> cfg.waypoints, () -> cfg.waypoints ^= true);
                 card(c, "Весь мод", "HUD и функции", () -> cfg.enabled, () -> cfg.enabled ^= true);
             }
             default -> {
@@ -100,9 +104,28 @@ public class MenuScreen extends Screen {
                 areas.add(new Area(110, 32, 282, 20, false, x -> cfg.accent = (cfg.accent + 1) % 4));
                 slider(c, "Прозрачность фона HUD", 66, cfg.opacity, v -> cfg.opacity = v);
                 slider(c, "Скругление", 100, cfg.rounding, v -> cfg.rounding = v);
+                for (int i = 0; i < 3; i++) {
+                    int n = i + 1, x = 110 + i * 96;
+                    button(c, "Сохранить " + n, x, 138, 90, a -> cfg.saveSlot(n));
+                    button(c, "Загрузить " + n, x, 162, 90, a -> {
+                        Config l = Config.loadSlot(n);
+                        if (l == null) return;
+                        l.points = cfg.points;
+                        NosokVisuals.cfg = l;
+                        l.save();
+                        client.setScreen(new MenuScreen());
+                    });
+                }
+                button(c, "Сбросить позиции HUD", 110, 192, 282, a -> cfg.pos.clear());
             }
         }
         c.getMatrices().pop();
+    }
+
+    private void button(DrawContext c, String s, int x, int y, int w, Action a) {
+        Draw.round(c, x, y, w, 20, 6, Draw.accent(0x77));
+        label(c, s, x + (w - textRenderer.getWidth(s)) / 2, y + 6, 0xFFFFFFFF);
+        areas.add(new Area(x, y, w, 20, false, a));
     }
 
     private float smooth(String key, float goal) {

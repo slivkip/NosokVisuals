@@ -22,6 +22,25 @@ public class NosokVisuals implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (open.wasPressed()) mc.setScreen(new MenuScreen());
         });
+        KeyBinding add = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "key.nosokvisuals.add", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_B, "category.nosokvisuals"));
+        KeyBinding del = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "key.nosokvisuals.del", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_N, "category.nosokvisuals"));
+        ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+            while (add.wasPressed()) {
+                if (mc.player == null || cfg.points.size() >= 8) continue;
+                Config.Point p = new Config.Point();
+                p.x = mc.player.getBlockX(); p.y = mc.player.getBlockY(); p.z = mc.player.getBlockZ();
+                p.dim = mc.world.getRegistryKey().getValue().toString();
+                cfg.points.add(p);
+                cfg.save();
+            }
+            while (del.wasPressed()) {
+                if (!cfg.points.isEmpty()) cfg.points.remove(cfg.points.size() - 1);
+                cfg.save();
+            }
+        });
+        HudEditor.register();
         HudRenderCallback.EVENT.register((ctx, tick) -> Hud.render(ctx));
     }
 }
