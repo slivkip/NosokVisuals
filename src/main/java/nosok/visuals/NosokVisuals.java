@@ -18,7 +18,8 @@ public class NosokVisuals implements ClientModInitializer {
                 "key.nosokvisuals.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "category.nosokvisuals"));
         KeyBinding zoom = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.nosokvisuals.zoom", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_C, "category.nosokvisuals"));
-        ClientTickEvents.END_CLIENT_TICK.register(mc -> Features.tick(mc, zoom.isPressed()));
+        ClientTickEvents.END_CLIENT_TICK.register(mc -> Features.tick(mc, InputUtil.isKeyPressed(
+                mc.getWindow().getHandle(), KeyBindingHelper.getBoundKeyOf(zoom).getCode())));
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (open.wasPressed()) mc.setScreen(new MenuScreen());
         });

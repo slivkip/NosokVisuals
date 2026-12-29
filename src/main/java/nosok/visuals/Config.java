@@ -1,6 +1,5 @@
 package nosok.visuals;
 
-import com.google.gson.Gson;
 import java.nio.file.*;
 import net.fabricmc.loader.api.FabricLoader;
 
@@ -14,27 +13,62 @@ public class Config {
     public java.util.List<Point> points = new java.util.ArrayList<>();
     public static class Point { public int x, y, z; public String dim; }
 
-    private static Path slot(int n) { return FabricLoader.getInstance().getConfigDir().resolve("nosokvisuals-" + n + ".json"); }
-    public void saveSlot(int n) {
-        try { Files.writeString(slot(n), new Gson().toJson(this)); } catch (Exception ignored) {}
-    }
-    public static Config loadSlot(int n) {
-        try { return new Gson().fromJson(Files.readString(slot(n)), Config.class); }
-        catch (Exception e) { return null; }
-    }
     public int opacity = 80, rounding = 100, accent = 0;
 
-    private static Path path() { return FabricLoader.getInstance().getConfigDir().resolve("nosokvisuals.json"); }
+    private static Path file(String name) { return FabricLoader.getInstance().getConfigDir().resolve(name + ".cfg"); }
 
     public static Config load() {
+        Config c = read(file("nosokvisuals"));
+        return c != null ? c : new Config();
+    }
+    public static Config loadSlot(int n) { return read(file("nosokvisuals-" + n)); }
+    public void save() { write(file("nosokvisuals")); }
+    public void saveSlot(int n) { write(file("nosokvisuals-" + n)); }
+
+    private void write(Path path) {
+        StringBuilder out = new StringBuilder();
         try {
-            Config c = new Gson().fromJson(Files.readString(path()), Config.class);
-            if (c != null) return c;
-        } catch (Exception ignored) {}
-        return new Config();
+            for (var f : Config.class.getFields()) {
+                if (f.getType() == boolean.class || f.getType() == int.class)
+                    out.append(f.getName()).append('=').append(f.get(this)).append('\n');
+            }
+            pos.forEach((id, p) -> out.append("pos.").append(id).append('=').append(p[0]).append(',').append(p[1]).append('\n'));
+            for (Point p : points)
+                out.append("point=").append(p.x).append(',').append(p.y).append(',').append(p.z).append(',').append(p.dim).append('\n');
+            Files.writeString(path, out.toString());
+        } catch (Exception e) {
+            System.err.println("[NosokVisuals] не удалось сохранить конфиг: " + e);
+        }
     }
 
-    public void save() {
-        try { Files.writeString(path(), new Gson().toJson(this)); } catch (Exception ignored) {}
+    private static Config read(Path path) {
+        if (!Files.exists(path)) return null;
+        Config c = new Config();
+        try {
+            for (String line : Files.readAllLines(path)) {
+                int eq = line.indexOf('=');
+                if (eq < 0) continue;
+                String key = line.substring(0, eq).trim(), val = line.substring(eq + 1).trim();
+                try {
+                    if (key.startsWith("pos.")) {
+                        String[] v = val.split(",");
+                        c.pos.put(key.substring(4), new int[]{Integer.parseInt(v[0]), Integer.parseInt(v[1])});
+                    } else if (key.equals("point")) {
+                        String[] v = val.split(",");
+                        Point p = new Point();
+                        p.x = Integer.parseInt(v[0]); p.y = Integer.parseInt(v[1]); p.z = Integer.parseInt(v[2]); p.dim = v[3];
+                        c.points.add(p);
+                    } else {
+                        var f = Config.class.getField(key);
+                        if (f.getType() == boolean.class) f.setBoolean(c, Boolean.parseBoolean(val));
+                        else if (f.getType() == int.class) f.setInt(c, Integer.parseInt(val));
+                    }
+                } catch (Exception ignored) {}
+            }
+        } catch (Exception e) {
+            System.err.println("[NosokVisuals] не удалось прочитать конфиг: " + e);
+            return null;
+        }
+        return c;
     }
 }

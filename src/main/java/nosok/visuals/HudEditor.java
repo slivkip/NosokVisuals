@@ -26,6 +26,12 @@ public class HudEditor {
                 return true;
             });
             ScreenMouseEvents.afterMouseRelease(screen).register((s, x, y, button) -> {
+                if (held == null) return;
+                NosokVisuals.cfg.pos.put(held, new int[]{(int) x - offX, (int) y - offY});
+                held = null;
+                NosokVisuals.cfg.save();
+            });
+            ScreenEvents.remove(screen).register(s -> {
                 held = null;
                 NosokVisuals.cfg.save();
             });
