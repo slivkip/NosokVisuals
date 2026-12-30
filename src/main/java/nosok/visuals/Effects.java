@@ -21,11 +21,12 @@ public class Effects {
             timer = 60;
             if (cfg.hitFx) {
                 for (int i = 0; i < 8; i++) {
-                    world.addParticle(ParticleTypes.CRIT, target.getX(), target.getBodyY(0.6), target.getZ(),
+                    MinecraftClient.getInstance().particleManager.addParticle(ParticleTypes.CRIT, target.getX(), target.getBodyY(0.6), target.getZ(),
                             Math.random() - 0.5, Math.random() * 0.5, Math.random() - 0.5);
                 }
             }
-            if (cfg.hitSound) player.playSound(SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, 0.4f, 1.6f);
+            if (cfg.hitSound) MinecraftClient.getInstance().getSoundManager().play(
+                    net.minecraft.client.sound.PositionedSoundInstance.master(SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, 1.6f, 0.7f));
             return ActionResult.PASS;
         });
         ClientTickEvents.END_CLIENT_TICK.register(Effects::tick);
@@ -39,19 +40,19 @@ public class Effects {
         if (cfg.jumpFx && wasOnGround && !p.isOnGround() && p.getVelocity().y > 0) {
             for (int i = 0; i < 24; i++) {
                 double a = Math.PI * 2 * i / 24;
-                mc.world.addParticle(ParticleTypes.END_ROD, p.getX(), p.getY() + 0.1, p.getZ(),
+                mc.particleManager.addParticle(ParticleTypes.END_ROD, p.getX(), p.getY() + 0.1, p.getZ(),
                         Math.cos(a) * 0.15, 0, Math.sin(a) * 0.15);
             }
         }
         wasOnGround = p.isOnGround();
 
         if (cfg.trail && (p.getX() != p.prevX || p.getZ() != p.prevZ))
-            mc.world.addParticle(ParticleTypes.WITCH, p.getX(), p.getY() + 0.1, p.getZ(), 0, 0, 0);
+            mc.particleManager.addParticle(ParticleTypes.END_ROD, p.getX(), p.getY() + 0.1, p.getZ(), 0, 0, 0);
 
         if (last != null) {
-            if (cfg.killFx && last.isDead()) {
+            if (cfg.killFx && (last.isDead() || last.getHealth() <= 0)) {
                 for (int i = 0; i < 30; i++) {
-                    mc.world.addParticle(ParticleTypes.TOTEM_OF_UNDYING, last.getX(), last.getBodyY(0.5), last.getZ(),
+                    mc.particleManager.addParticle(ParticleTypes.TOTEM_OF_UNDYING, last.getX(), last.getBodyY(0.5), last.getZ(),
                             Math.random() - 0.5, Math.random() - 0.2, Math.random() - 0.5);
                 }
                 last = null;
