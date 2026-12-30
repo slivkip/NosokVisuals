@@ -42,6 +42,10 @@ public class NosokVisuals implements ClientModInitializer {
             }
         });
         HudEditor.register();
-        HudRenderCallback.EVENT.register((ctx, tick) -> Hud.render(ctx));
+        Effects.register();
+        HudRenderCallback.EVENT.register((ctx, tick) -> {
+            Features.frame(net.minecraft.client.MinecraftClient.getInstance());
+            Hud.render(ctx);
+        });
     }
 }

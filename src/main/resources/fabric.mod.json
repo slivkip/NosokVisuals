@@ -1,4 +1,4 @@
 {"schemaVersion":1,"id":"nosokvisuals","version":"1.0.0","name":"NosokVisuals",
-"description":"Визуальный мод: HUD и неоновое меню","environment":"client",
+"description":"Визуальный мод: HUD и неоновое меню","environment":"client","mixins":["nosokvisuals.mixins.json"],
 "entrypoints":{"client":["nosok.visuals.NosokVisuals"]},
 "depends":{"fabricloader":">=0.16.0","minecraft":"1.21.4","java":">=21","fabric-api":"*"}}

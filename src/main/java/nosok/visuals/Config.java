@@ -13,6 +13,9 @@ public class Config {
     public java.util.List<Point> points = new java.util.ArrayList<>();
     public static class Point { public int x, y, z; public String dim; }
 
+    public boolean biome, compass, memory, session, totems, swing, lowHp = true;
+    public boolean jumpFx, trail, hitFx, hitSound, killFx, autoRespawn;
+    public boolean angle, chunk, gameTime, day, light, block, held, arrows, slots, weather, xp, food;
     public int opacity = 80, rounding = 100, accent = 0;
 
     private static Path file(String name) { return FabricLoader.getInstance().getConfigDir().resolve(name + ".cfg"); }
@@ -23,9 +26,9 @@ public class Config {
     }
     public static Config loadSlot(int n) { return read(file("nosokvisuals-" + n)); }
     public void save() { write(file("nosokvisuals")); }
-    public void saveSlot(int n) { write(file("nosokvisuals-" + n)); }
+    public boolean saveSlot(int n) { return write(file("nosokvisuals-" + n)); }
 
-    private void write(Path path) {
+    private boolean write(Path path) {
         StringBuilder out = new StringBuilder();
         try {
             for (var f : Config.class.getFields()) {
@@ -36,8 +39,10 @@ public class Config {
             for (Point p : points)
                 out.append("point=").append(p.x).append(',').append(p.y).append(',').append(p.z).append(',').append(p.dim).append('\n');
             Files.writeString(path, out.toString());
+            return true;
         } catch (Exception e) {
             System.err.println("[NosokVisuals] не удалось сохранить конфиг: " + e);
+            return false;
         }
     }
 

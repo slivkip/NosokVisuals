@@ -12,6 +12,7 @@ public class Hud {
     private static final ArrayDeque<Long> clicks = new ArrayDeque<>();
     private static boolean wasDown;
     private static int line;
+    private static final long START = System.currentTimeMillis();
 
     static void render(DrawContext c) {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -44,6 +45,61 @@ public class Hud {
                         + " - " + sec / 60 + ":" + String.format("%02d", sec % 60));
             }
         }
+        if (cfg.biome) text(c, "Биом: " + mc.world.getBiome(mc.player.getBlockPos()).getKey()
+                .map(k -> k.getValue().getPath()).orElse("?"));
+        if (cfg.memory) {
+            Runtime r = Runtime.getRuntime();
+            text(c, "Память: " + (r.totalMemory() - r.freeMemory()) / 1048576 + " МБ");
+        }
+        if (cfg.totems) text(c, "Тотемы: " + mc.player.getInventory().count(net.minecraft.item.Items.TOTEM_OF_UNDYING));
+        if (cfg.session) {
+            long sec = (System.currentTimeMillis() - START) / 1000;
+            text(c, "Сессия: " + sec / 60 + " мин " + sec % 60 + " с");
+        }
+        if (cfg.lowHp && mc.player.getHealth() <= 6) {
+            int a = 40 + (int) (30 * (Math.sin(System.currentTimeMillis() / 200.0) + 1));
+            int w = c.getScaledWindowWidth(), h = c.getScaledWindowHeight();
+            for (int i = 0; i < 12; i++) c.drawBorder(i, i, w - i * 2, h - i * 2, a * (12 - i) / 12 << 24 | 0xFF2030);
+        }
+        if (cfg.compass) {
+            int mid = c.getScaledWindowWidth() / 2;
+            int[] p = place("compass", mid - 80, 4, 160, 16);
+            Draw.round(c, p[0], p[1], 160, 16, 6, 0xBB160A28);
+            String[] sides = {"Ю", "З", "С", "В"};
+            for (int i = 0; i < 4; i++) {
+                float diff = net.minecraft.util.math.MathHelper.wrapDegrees(i * 90 - mc.player.getYaw());
+                if (Math.abs(diff) < 100)
+                    c.drawCenteredTextWithShadow(mc.textRenderer, sides[i], p[0] + 80 + (int) (diff * 0.7f), p[1] + 4, 0xFFFFFFFF);
+            }
+            c.fill(p[0] + 80, p[1] + 13, p[0] + 81, p[1] + 16, Draw.accent(0xFF));
+        }
+        var pos = mc.player.getBlockPos();
+        if (cfg.angle) text(c, String.format("Угол: %.1f / %.1f",
+                net.minecraft.util.math.MathHelper.wrapDegrees(mc.player.getYaw()), mc.player.getPitch()));
+        if (cfg.chunk && !cfg.streamer) text(c, "Чанк: " + (pos.getX() >> 4) + " " + (pos.getZ() >> 4));
+        long time = mc.world.getTimeOfDay();
+        if (cfg.gameTime) text(c, "Игровое время: " + String.format("%02d:%02d",
+                (time / 1000 + 6) % 24, time % 1000 * 60 / 1000));
+        if (cfg.day) text(c, "День: " + time / 24000);
+        if (cfg.light) text(c, "Свет: " + mc.world.getLightLevel(pos));
+        if (cfg.block && mc.crosshairTarget instanceof net.minecraft.util.hit.BlockHitResult hit
+                && hit.getType() == net.minecraft.util.hit.HitResult.Type.BLOCK)
+            text(c, "Блок: " + mc.world.getBlockState(hit.getBlockPos()).getBlock().getName().getString());
+        if (cfg.held) {
+            ItemStack item = mc.player.getMainHandStack();
+            if (!item.isEmpty()) text(c, "В руке: " + item.getName().getString()
+                    + (item.isDamageable() ? " (" + (item.getMaxDamage() - item.getDamage()) + ")" : ""));
+        }
+        if (cfg.arrows) text(c, "Стрелы: " + mc.player.getInventory().count(net.minecraft.item.Items.ARROW));
+        if (cfg.slots) {
+            int free = 0;
+            for (int i = 0; i < 36; i++) if (mc.player.getInventory().getStack(i).isEmpty()) free++;
+            text(c, "Слоты: " + free + " свободно");
+        }
+        if (cfg.weather) text(c, "Погода: " + (mc.world.isThundering() ? "гроза" : mc.world.isRaining() ? "дождь" : "ясно"));
+        if (cfg.xp) text(c, "Опыт: " + mc.player.experienceLevel + " ур. (" + (int) (mc.player.experienceProgress * 100) + "%)");
+        if (cfg.food) text(c, String.format("Сытость: %d (+%.1f)",
+                mc.player.getHungerManager().getFoodLevel(), mc.player.getHungerManager().getSaturationLevel()));
         if (cfg.clock) text(c, LocalTime.now().toString().substring(0, 5));
 
         long now = System.currentTimeMillis();
